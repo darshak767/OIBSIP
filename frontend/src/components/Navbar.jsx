@@ -8,16 +8,22 @@ export default function Navbar() {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    navigate("/login");
+    navigate("/");
+    window.location.reload();
   };
 
   return (
     <nav className="navbar">
       <Link to="/" className="brand">
-        <span>🍕</span> PizzaHub
+        <span className="brand-icon">🍕</span>
+        PizzaHub<span className="brand-dot">.</span>
       </Link>
 
       <div className="nav-links">
+        <Link to="/">Home</Link>
+        <a href="/#featured">Our Pizzas</a>
+        <a href="/#why-us">About Us</a>
+
         {token ? (
           <>
             <Link to="/dashboard">Dashboard</Link>
@@ -27,9 +33,11 @@ export default function Navbar() {
           </>
         ) : (
           <>
-            <Link to="/login">Login</Link>
+            <Link to="/login" className="nav-login">
+              Login
+            </Link>
             <Link to="/register" className="nav-register">
-              Register
+              Get Started <span>→</span>
             </Link>
           </>
         )}
