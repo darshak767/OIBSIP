@@ -9,6 +9,7 @@ require("dotenv").config();
 
 // Import the authentication endpoints, such as sign-up and login.
 const authRoutes = require("./routes/authRoutes");
+const pizzaRoutes = require("./routes/pizzaRoutes");
 
 // Express handles HTTP requests; connectDB establishes the database connection.
 const express = require("express");
@@ -29,6 +30,7 @@ app.use(express.json());
 
 // Send requests starting with /api/auth to the authentication routes.
 app.use("/api/auth", authRoutes);
+app.use("/api/pizzas", pizzaRoutes);
 
 // A simple endpoint to confirm that the API is reachable.
 app.get("/", (req, res) => {
