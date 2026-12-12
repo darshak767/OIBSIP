@@ -46,8 +46,7 @@ const registerUser = async (req, res) => {
       verificationTokenExpires: Date.now() + 15 * 60 * 1000,
     });
 
-    const verificationLink =
-      `http://localhost:5000/api/auth/verify-email/${verificationToken}`;
+    const verificationLink = `http://localhost:5173/verify-email/${verificationToken}`;
 
     await sendEmail({
       email: user.email,
