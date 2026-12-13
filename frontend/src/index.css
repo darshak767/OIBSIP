@@ -1166,3 +1166,236 @@ button {
     padding: 10px 12px;
   }
 }
+
+
+/* =================================
+   CUSTOM PIZZA BUILDER
+================================= */
+
+.custom-builder {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 55px 24px 80px;
+}
+
+.builder-header {
+  text-align: center;
+  margin-bottom: 45px;
+}
+
+.builder-header h1 {
+  font-size: clamp(30px, 5vw, 44px);
+  margin: 12px 0;
+}
+
+.builder-header > p:last-child {
+  color: var(--muted);
+}
+
+.builder-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 0.8fr);
+  gap: 30px;
+  align-items: start;
+}
+
+.builder-options {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.ingredient-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 25px;
+}
+
+.ingredient-section h2 {
+  font-size: 21px;
+  margin-bottom: 7px;
+}
+
+.ingredient-section > p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.ingredient-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ingredient-option {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  transition: 0.2s ease;
+}
+
+.ingredient-option:hover {
+  border-color: var(--orange);
+  transform: translateY(-2px);
+}
+
+.ingredient-option strong {
+  color: var(--orange);
+  white-space: nowrap;
+}
+
+.ingredient-option.selected {
+  border: 2px solid var(--orange);
+  background: rgba(255, 107, 53, 0.10);
+}
+
+.selected-check {
+  color: var(--orange);
+  font-weight: 800;
+}
+
+/* Pizza summary */
+
+.builder-summary {
+  position: sticky;
+  top: 100px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 25px;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.08);
+}
+
+.builder-summary h2 {
+  font-size: 23px;
+  text-align: center;
+}
+
+.builder-pizza-icon {
+  font-size: 75px;
+  text-align: center;
+  margin: 20px 0;
+}
+
+.summary-empty {
+  color: var(--muted);
+  text-align: center;
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+
+.summary-items {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin: 20px 0;
+}
+
+.summary-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.summary-item strong {
+  white-space: nowrap;
+}
+
+.summary-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 20px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.summary-total strong {
+  color: var(--orange);
+  font-size: 25px;
+}
+
+.summary-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 18px 0;
+}
+
+.builder-add-button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 10px;
+  background: var(--orange);
+  color: white;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.builder-add-button:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-2px);
+}
+
+.builder-add-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.builder-message {
+  text-align: center;
+  padding: 80px 20px;
+  color: var(--muted);
+}
+
+.builder-error {
+  color: #ef4444;
+}
+
+/* Responsive layout */
+
+@media (max-width: 850px) {
+  .builder-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .builder-summary {
+    position: static;
+  }
+}
+
+@media (max-width: 550px) {
+  .custom-builder {
+    padding: 35px 15px 60px;
+  }
+
+  .ingredient-section {
+    padding: 18px;
+  }
+
+  .ingredient-list {
+    grid-template-columns: 1fr;
+  }
+
+  .ingredient-option {
+    padding: 13px;
+  }
+}

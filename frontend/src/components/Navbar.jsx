@@ -21,6 +21,7 @@ export default function Navbar() {
       <div className="nav-links">
         <Link to="/">Home</Link>
         <a href="/menu">Our Pizzas</a>
+        <Link to="/custom-pizza">Build Your Pizza</Link>
         <a href="/#why-us">About Us</a>
 
         {token ? (
