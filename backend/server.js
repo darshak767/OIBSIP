@@ -11,6 +11,7 @@ require("dotenv").config();
 const authRoutes = require("./routes/authRoutes");
 const pizzaRoutes = require("./routes/pizzaRoutes");
 const ingredientRoutes = require("./routes/ingredientRoutes");
+const orderRoutes = require("./routes/orderRoutes");
 
 // Express handles HTTP requests; connectDB establishes the database connection.
 const express = require("express");
@@ -33,6 +34,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/pizzas", pizzaRoutes);
 app.use("/api/ingredients", ingredientRoutes);
+app.use("/api/orders", orderRoutes);
 
 // A simple endpoint to confirm that the API is reachable.
 app.get("/", (req, res) => {

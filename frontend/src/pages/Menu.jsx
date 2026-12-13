@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
+import { useCart } from "../context/CartContext";
 
 export default function Menu() {
   const [pizzas, setPizzas] = useState([]);
@@ -8,6 +8,7 @@ export default function Menu() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const { addToCart } = useCart();
 
   useEffect(() => {
     const fetchPizzas = async () => {
@@ -26,9 +27,7 @@ export default function Menu() {
         }
 
         const query = params.toString();
-        const endpoint = query
-          ? `/pizzas?${query}`
-          : "/pizzas";
+        const endpoint = query ? `/pizzas?${query}` : "/pizzas";
 
         const data = await apiRequest(endpoint);
 
@@ -49,8 +48,7 @@ export default function Menu() {
         <p className="menu-label">FRESH FROM OUR OVEN</p>
         <h1>Explore Our Pizzas</h1>
         <p>
-          Discover your favourite pizza, made fresh with delicious
-          ingredients.
+          Discover your favourite pizza, made fresh with delicious ingredients.
         </p>
       </section>
 
@@ -85,9 +83,7 @@ export default function Menu() {
         ) : error ? (
           <p className="menu-message error">{error}</p>
         ) : pizzas.length === 0 ? (
-          <p className="menu-message">
-            No pizzas found. Try another search.
-          </p>
+          <p className="menu-message">No pizzas found. Try another search.</p>
         ) : (
           pizzas.map((pizza) => (
             <article className="pizza-card" key={pizza._id}>
@@ -95,24 +91,26 @@ export default function Menu() {
                 {pizza.image ? (
                   <img src={pizza.image} alt={pizza.name} />
                 ) : (
-                  <div className="pizza-image-placeholder">
-                    🍕
-                  </div>
+                  <div className="pizza-image-placeholder">🍕</div>
                 )}
               </div>
 
-              <div className="pizza-card-content">
-                <span className="pizza-category">
-                  {pizza.category === "veg" ? "🟢 Veg" : "🔴 Non-Veg"}
-                </span>
-
-                <h2>{pizza.name}</h2>
-                <p>{pizza.description}</p>
-
-                <div className="pizza-card-bottom">
-                  <strong>₹{pizza.price}</strong>
-                  <span>Freshly Made</span>
-                </div>
+              <div className="pizza-card-bottom">
+                <strong>₹{pizza.price}</strong>
+                <button
+                  className="add-cart-button"
+                  onClick={() =>
+                    addToCart({
+                      productKey: pizza._id,
+                      type: "regular",
+                      name: pizza.name,
+                      image: pizza.image,
+                      unitPrice: pizza.price,
+                    })
+                  }
+                >
+                  + Add to Cart
+                </button>
               </div>
             </article>
           ))

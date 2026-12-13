@@ -1,6 +1,6 @@
-
 import { useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
+import { useCart } from "../context/CartContext";
 
 export default function CustomPizza() {
   const [ingredients, setIngredients] = useState({
@@ -19,6 +19,7 @@ export default function CustomPizza() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const { addToCart } = useCart();
 
   useEffect(() => {
     const fetchIngredients = async () => {
@@ -73,7 +74,7 @@ export default function CustomPizza() {
 
   const totalPrice = selectedIngredients.reduce(
     (total, ingredient) => total + ingredient.price,
-    0
+    0,
   );
 
   const renderOptions = (category, multiple = false) => {
@@ -122,25 +123,19 @@ export default function CustomPizza() {
           <div className="ingredient-section">
             <h2>1. Choose Your Base</h2>
             <p>Select one pizza base.</p>
-            <div className="ingredient-list">
-              {renderOptions("base")}
-            </div>
+            <div className="ingredient-list">{renderOptions("base")}</div>
           </div>
 
           <div className="ingredient-section">
             <h2>2. Choose Your Sauce</h2>
             <p>Select one sauce.</p>
-            <div className="ingredient-list">
-              {renderOptions("sauce")}
-            </div>
+            <div className="ingredient-list">{renderOptions("sauce")}</div>
           </div>
 
           <div className="ingredient-section">
             <h2>3. Choose Your Cheese</h2>
             <p>Select one cheese.</p>
-            <div className="ingredient-list">
-              {renderOptions("cheese")}
-            </div>
+            <div className="ingredient-list">{renderOptions("cheese")}</div>
           </div>
 
           <div className="ingredient-section">
@@ -183,11 +178,30 @@ export default function CustomPizza() {
           <button
             type="button"
             className="builder-add-button"
-            disabled={
-              !selected.base || !selected.sauce || !selected.cheese
-            }
+            disabled={!selected.base || !selected.sauce || !selected.cheese}
             onClick={() => {
-              alert("Your custom pizza selection is ready!");
+              addToCart({
+                productKey: `custom-${[
+                  selected.base,
+                  selected.sauce,
+                  selected.cheese,
+                  ...selected.vegetables,
+                ]
+                  .sort()
+                  .join("-")}`,
+                type: "custom",
+                name: "Custom Pizza",
+                unitPrice: totalPrice,
+                image: "",
+                customPizza: {
+                  base: selected.base,
+                  sauce: selected.sauce,
+                  cheese: selected.cheese,
+                  vegetables: selected.vegetables,
+                },
+              });
+
+              alert("Custom pizza added to cart!");
             }}
           >
             Complete Your Pizza
