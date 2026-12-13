@@ -1,4 +1,3 @@
-
 import { Link, useNavigate } from "react-router-dom";
 
 export default function Navbar() {
@@ -21,7 +20,7 @@ export default function Navbar() {
 
       <div className="nav-links">
         <Link to="/">Home</Link>
-        <a href="/#featured">Our Pizzas</a>
+        <a href="/menu">Our Pizzas</a>
         <a href="/#why-us">About Us</a>
 
         {token ? (
