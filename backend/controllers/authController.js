@@ -12,11 +12,20 @@ const generateToken = (userId) => {
 // Register User
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = req.body.name?.trim();
+    const email = req.body.email?.trim().toLowerCase();
+    const password = req.body.password;
 
     if (!name || !email || !password) {
       return res.status(400).json({
         message: "Please fill all required fields",
+      });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        message: "Please enter a valid email address",
       });
     }
 
@@ -42,17 +51,19 @@ const registerUser = async (req, res) => {
       name,
       email,
       password: hashedPassword,
+      role: "customer",
       verificationToken,
       verificationTokenExpires: Date.now() + 15 * 60 * 1000,
     });
 
-    const verificationLink = `http://localhost:5173/verify-email/${verificationToken}`;
+    const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
+    const verificationLink = `${clientUrl}/verify-email/${verificationToken}`;
 
     await sendEmail({
       email: user.email,
-      subject: "Verify Your Pizza Delivery Account",
+      subject: "Verify Your PizzaHub Account",
       html: `
-    <h2>Welcome to Pizza Delivery!</h2>
+    <h2>Welcome to PizzaHub!</h2>
     <p>Click the link below to verify your email address.</p>
     <a href="${verificationLink}">Verify Email</a>
     <p>This link expires in 15 minutes.</p>
@@ -73,7 +84,8 @@ const registerUser = async (req, res) => {
 // Login User
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = req.body.email?.trim().toLowerCase();
+    const password = req.body.password;
 
     if (!email || !password) {
       return res.status(400).json({
@@ -147,8 +159,23 @@ const verifyEmail = async (req, res) => {
   }
 };
 
+// Get currently authenticated user profile
+const getMe = async (req, res) => {
+  res.status(200).json({
+    user: {
+      id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      role: req.user.role,
+      isEmailVerified: req.user.isEmailVerified,
+      createdAt: req.user.createdAt,
+    },
+  });
+};
+
 module.exports = {
   registerUser,
   loginUser,
   verifyEmail,
+  getMe,
 };

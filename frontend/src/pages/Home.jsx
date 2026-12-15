@@ -1,28 +1,33 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { apiRequest } from "../services/api";
 
-const featuredPizzas = [
+const fallbackFeatured = [
   {
+    _id: "margherita",
     name: "Margherita Classic",
     description: "Fresh mozzarella, rich tomato sauce and fragrant basil.",
-    price: "₹199",
-    tag: "BESTSELLER",
+    price: 199,
+    category: "veg",
     image:
       "https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=800&q=85",
   },
   {
+    _id: "farmhouse",
     name: "Farmhouse Delight",
     description: "Loaded with capsicum, onion, tomato and fresh cheese.",
-    price: "₹299",
-    tag: "CUSTOMER FAVOURITE",
+    price: 299,
+    category: "veg",
     image:
       "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=800&q=85",
   },
   {
+    _id: "cheese-burst",
     name: "Cheese Burst",
     description: "A golden crust filled with rich, melted cheese.",
-    price: "₹349",
-    tag: "MUST TRY",
+    price: 349,
+    category: "veg",
     image:
       "https://images.unsplash.com/photo-1571407970349-bc81e7e96d47?auto=format&fit=crop&w=800&q=85",
   },
@@ -47,6 +52,23 @@ const features = [
 ];
 
 export default function Home() {
+  const [featuredPizzas, setFeaturedPizzas] = useState(fallbackFeatured);
+
+  useEffect(() => {
+    const loadFeatured = async () => {
+      try {
+        const data = await apiRequest("/pizzas");
+        if (Array.isArray(data) && data.length > 0) {
+          setFeaturedPizzas(data.slice(0, 3));
+        }
+      } catch {
+        // Keep fallback featured pizzas if API is unreachable
+      }
+    };
+
+    loadFeatured();
+  }, []);
+
   return (
     <main className="home-page">
       {/* HERO SECTION */}
@@ -70,11 +92,11 @@ export default function Home() {
           </p>
 
           <div className="hero-actions">
-            <a href="#featured" className="hero-primary-btn">
-              Explore Our Pizzas <span>→</span>
-            </a>
-            <Link to="/register" className="hero-secondary-btn">
-              Create Account
+            <Link to="/menu" className="hero-primary-btn">
+              Browse Menu <span>→</span>
+            </Link>
+            <Link to="/custom-pizza" className="hero-secondary-btn">
+              Build Your Own Pizza
             </Link>
           </div>
 
@@ -133,10 +155,12 @@ export default function Home() {
 
         <div className="pizza-grid">
           {featuredPizzas.map((pizza) => (
-            <article className="pizza-card" key={pizza.name}>
+            <article className="pizza-card" key={pizza._id || pizza.name}>
               <div className="pizza-card-image">
                 <img src={pizza.image} alt={pizza.name} loading="lazy" />
-                <span className="pizza-tag">{pizza.tag}</span>
+                <span className="pizza-tag">
+                  {pizza.category === "non-veg" ? "NON-VEG" : "VEG"}
+                </span>
               </div>
 
               <div className="pizza-card-content">
@@ -144,8 +168,8 @@ export default function Home() {
                 <p>{pizza.description}</p>
 
                 <div className="pizza-card-bottom">
-                  <strong>{pizza.price}</strong>
-                  <Link to="/register" className="pizza-add-btn">
+                  <strong>₹{pizza.price}</strong>
+                  <Link to="/menu" className="pizza-add-btn">
                     Order Now <span>→</span>
                   </Link>
                 </div>
@@ -272,15 +296,25 @@ export default function Home() {
 
           <div className="footer-links">
             <h4>EXPLORE</h4>
-            <a href="#home">Home</a>
-            <a href="#featured">Our Pizzas</a>
-            <a href="#why-us">About Us</a>
+            <Link to="/">Home</Link>
+            <Link to="/menu">Our Pizzas</Link>
+            <Link to="/custom-pizza">Build Your Pizza</Link>
+            <Link to="/cart">Cart</Link>
           </div>
 
           <div className="footer-links">
             <h4>YOUR ACCOUNT</h4>
+            <Link to="/dashboard">My Orders</Link>
             <Link to="/login">Login</Link>
             <Link to="/register">Register</Link>
+            <Link to="/admin/login">Admin Panel</Link>
+          </div>
+
+          <div className="footer-links">
+            <h4>DELIVERY & SUPPORT</h4>
+            <span>Daily: 10:00 AM – 11:00 PM</span>
+            <span>support@pizzahub.local</span>
+            <span>Hot & Fresh Doorstep Delivery</span>
           </div>
         </div>
 

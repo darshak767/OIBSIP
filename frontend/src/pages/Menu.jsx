@@ -8,6 +8,7 @@ export default function Menu() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [addedId, setAddedId] = useState(null);
   const { addToCart } = useCart();
 
   useEffect(() => {
@@ -89,28 +90,50 @@ export default function Menu() {
             <article className="pizza-card" key={pizza._id}>
               <div className="pizza-image">
                 {pizza.image ? (
-                  <img src={pizza.image} alt={pizza.name} />
+                  <img src={pizza.image} alt={pizza.name} loading="lazy" />
                 ) : (
                   <div className="pizza-image-placeholder">🍕</div>
                 )}
+                <span
+                  className={`pizza-badge ${
+                    pizza.category === "non-veg" ? "non-veg" : "veg"
+                  }`}
+                >
+                  {pizza.category === "non-veg" ? "Non-Veg" : "Veg"}
+                </span>
               </div>
 
-              <div className="pizza-card-bottom">
-                <strong>₹{pizza.price}</strong>
-                <button
-                  className="add-cart-button"
-                  onClick={() =>
-                    addToCart({
-                      productKey: pizza._id,
-                      type: "regular",
-                      name: pizza.name,
-                      image: pizza.image,
-                      unitPrice: pizza.price,
-                    })
-                  }
-                >
-                  + Add to Cart
-                </button>
+              <div className="pizza-card-content">
+                <h3>{pizza.name}</h3>
+                <p>{pizza.description}</p>
+
+                <div className="pizza-card-bottom">
+                  <strong>₹{pizza.price}</strong>
+                  <button
+                    type="button"
+                    className="add-cart-button"
+                    disabled={!pizza.isAvailable}
+                    onClick={() => {
+                      addToCart({
+                        productKey: pizza._id,
+                        type: "regular",
+                        name: pizza.name,
+                        image: pizza.image,
+                        unitPrice: pizza.price,
+                      });
+                      setAddedId(pizza._id);
+                      setTimeout(() => {
+                        setAddedId((prev) => (prev === pizza._id ? null : prev));
+                      }, 1500);
+                    }}
+                  >
+                    {!pizza.isAvailable
+                      ? "Unavailable"
+                      : addedId === pizza._id
+                        ? "Added ✓"
+                        : "+ Add to Cart"}
+                  </button>
+                </div>
               </div>
             </article>
           ))

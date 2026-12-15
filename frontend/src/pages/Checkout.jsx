@@ -8,6 +8,7 @@ function Checkout() {
   const {
     cartItems,
     cartTotal,
+    clearCart,
   } = useCart();
 
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -21,6 +22,11 @@ function Checkout() {
 
     if (cartItems.length === 0) {
       setError("Your cart is empty.");
+      return;
+    }
+
+    if (deliveryAddress.trim().length < 10) {
+      setError("Please enter a complete delivery address (at least 10 characters).");
       return;
     }
 
@@ -45,11 +51,12 @@ function Checkout() {
         method: "POST",
         body: JSON.stringify({
           items,
-          deliveryAddress,
+          deliveryAddress: deliveryAddress.trim(),
         }),
       });
 
       setCreatedOrder(response.order);
+      clearCart();
     } catch (err) {
       setError(err.message || "Unable to create your order.");
     } finally {

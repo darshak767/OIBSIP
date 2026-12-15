@@ -12,6 +12,7 @@ const authRoutes = require("./routes/authRoutes");
 const pizzaRoutes = require("./routes/pizzaRoutes");
 const ingredientRoutes = require("./routes/ingredientRoutes");
 const orderRoutes = require("./routes/orderRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 // Express handles HTTP requests; connectDB establishes the database connection.
 const express = require("express");
@@ -24,7 +25,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(cors({
-  origin: "http://localhost:5173"
+  origin: process.env.CLIENT_URL || "http://localhost:5173"
 }));
 
 // Parse JSON request bodies so route handlers can read values from req.body.
@@ -35,6 +36,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/pizzas", pizzaRoutes);
 app.use("/api/ingredients", ingredientRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/admin", adminRoutes);
 
 // A simple endpoint to confirm that the API is reachable.
 app.get("/", (req, res) => {

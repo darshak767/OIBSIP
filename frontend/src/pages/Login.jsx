@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { apiRequest } from "../services/api";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from || "/dashboard";
 
   const [form, setForm] = useState({
     email: "",
@@ -43,7 +45,11 @@ export default function Login() {
         JSON.stringify(data.user || { email: form.email }),
       );
 
-      navigate("/dashboard");
+      const targetRoute =
+        data.user?.role === "admin" && redirectTo === "/dashboard"
+          ? "/admin/dashboard"
+          : redirectTo;
+      navigate(targetRoute, { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {

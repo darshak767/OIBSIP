@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { apiRequest } from "../services/api";
 import { useCart } from "../context/CartContext";
 
@@ -19,6 +20,7 @@ export default function CustomPizza() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [added, setAdded] = useState(false);
   const { addToCart } = useCart();
 
   useEffect(() => {
@@ -193,6 +195,7 @@ export default function CustomPizza() {
                 name: "Custom Pizza",
                 unitPrice: totalPrice,
                 image: "",
+                details: selectedIngredients.map((item) => item.name).join(", "),
                 customPizza: {
                   base: selected.base,
                   sauce: selected.sauce,
@@ -201,11 +204,20 @@ export default function CustomPizza() {
                 },
               });
 
-              alert("Custom pizza added to cart!");
+              setAdded(true);
             }}
           >
-            Complete Your Pizza
+            Add Custom Pizza to Cart
           </button>
+
+          {added && (
+            <div className="alert success" style={{ marginTop: "14px" }}>
+              Custom pizza added to cart!{" "}
+              <Link to="/cart" style={{ textDecoration: "underline" }}>
+                View Cart
+              </Link>
+            </div>
+          )}
         </aside>
       </div>
     </main>

@@ -12,8 +12,10 @@ const createOrder = async (req, res) => {
       return res.status(400).json({ message: "Your cart is empty." });
     }
 
-    if (!deliveryAddress || !deliveryAddress.trim()) {
-      return res.status(400).json({ message: "Delivery address is required." });
+    if (!deliveryAddress || deliveryAddress.trim().length < 10) {
+      return res.status(400).json({
+        message: "Please enter a complete delivery address (at least 10 characters).",
+      });
     }
 
     const orderItems = [];
@@ -164,4 +166,53 @@ const createOrder = async (req, res) => {
   }
 };
 
-module.exports = { createOrder };
+const populateOrder = (query) =>
+  query
+    .populate("items.pizza", "name image category price")
+    .populate("items.customPizza.base", "name price")
+    .populate("items.customPizza.sauce", "name price")
+    .populate("items.customPizza.cheese", "name price")
+    .populate("items.customPizza.vegetables", "name price");
+
+// GET logged-in customer's orders
+const getMyOrders = async (req, res) => {
+  try {
+    const orders = await populateOrder(
+      Order.find({ user: req.user._id }).sort({ createdAt: -1 })
+    );
+
+    res.status(200).json(orders);
+  } catch (error) {
+    console.error("Get my orders error:", error);
+    res.status(500).json({ message: "Failed to fetch your orders." });
+  }
+};
+
+// GET single order by ID (owned by customer, or admin)
+const getOrderById = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid order ID." });
+    }
+
+    const order = await populateOrder(Order.findById(req.params.id));
+
+    if (!order) {
+      return res.status(404).json({ message: "Order not found." });
+    }
+
+    const isOwner = order.user.toString() === req.user._id.toString();
+    if (!isOwner && req.user.role !== "admin") {
+      return res.status(403).json({
+        message: "You are not authorized to view this order.",
+      });
+    }
+
+    res.status(200).json(order);
+  } catch (error) {
+    console.error("Get order by ID error:", error);
+    res.status(500).json({ message: "Failed to fetch order details." });
+  }
+};
+
+module.exports = { createOrder, getMyOrders, getOrderById };

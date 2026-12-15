@@ -1,205 +1,134 @@
-# PizzaHub - Food Delivery App
+# PizzaHub — Full-Stack Pizza Delivery Application (MERN)
 
-PizzaHub is a full-stack pizza delivery website built with React, Express.js, and MongoDB. It includes a responsive restaurant landing page, account registration and login, email verification, a JWT-protected dashboard, and public/admin pizza APIs.
+**Oasis Infobyte — Web Development & Designing Internship (Level 3)**  
+A full-stack MERN pizza delivery web application featuring a complete **Customer Storefront** and **Administrator Panel** connected to MongoDB Atlas.
+
+> **Note on Payments:** Online payment gateways (Razorpay, Stripe, PayPal) are intentionally excluded in this phase. Orders are created and persisted with `paymentStatus: "pending"`.
+
+---
 
 ## Features
 
-- Modern, responsive pizza restaurant landing page
-- Featured pizza cards and restaurant information
-- User registration with password validation
-- Email verification through a secure token
-- Login with JWT authentication
-- Protected customer dashboard
-- Public pizza listing and pizza detail APIs
-- Admin-only pizza create, update, and delete APIs
-- Search and category filtering for pizzas
+### Customer Application
+- **Home Page:** PizzaHub landing page with live featured pizzas, "Browse Menu" & "Build Your Own Pizza" CTAs, and responsive navigation.
+- **Authentication:** Customer registration, email verification via Nodemailer, JWT login, `bcryptjs` password hashing, and protected routes.
+- **Pizza Menu:** Live menu from MongoDB with search, Veg / Non-Veg filtering, availability status, and cart actions.
+- **Custom Pizza Builder:** Dynamic pizza builder (1 base, 1 sauce, 1 cheese, multiple vegetables) with real-time price calculation.
+- **Shopping Cart & Checkout:** `localStorage` cart persistence, quantity controls, server-side price & ingredient validation on checkout, and automatic cart clearing after order creation.
+- **Customer Dashboard & Order Tracking:** Account summary, order history, itemized order details, and live 4-step order tracking (`placed` → `preparing` → `out_for_delivery` → `delivered`, plus `cancelled`).
+
+### Admin Panel (`/admin`)
+- **Admin Authentication:** Role-based access control (`role: "admin"`), dedicated `/admin/login`, and `seedAdmin.js` CLI provisioning (no public admin registration).
+- **Dashboard:** Live MongoDB statistics (total orders, created order value vs. paid revenue, customers, pizzas, order status breakdown, low-stock alerts, and recent orders).
+- **Pizza Management:** Add, edit, delete pizzas, and toggle menu availability.
+- **Inventory Management:** Manage custom pizza ingredients, prices, stock quantities, and low-stock thresholds; prevents deleting ingredients referenced by existing orders.
+- **Order Management:** Search and filter orders, view full order & custom pizza details, and update order status with validated transitions.
+- **Customer Management:** Search customers, view account verification status, order counts, and customer order history (sensitive credentials are never exposed).
+
+---
 
 ## Tech Stack
+- **Frontend:** React 19, Vite, React Router DOM, Context API, Fetch API, CSS3
+- **Backend:** Node.js, Express 5, Mongoose, JWT (`jsonwebtoken`), `bcryptjs`, `nodemailer`
+- **Database:** MongoDB Atlas
 
-### Frontend
+---
 
-- React 19
-- React Router
-- Vite
-- Vanilla CSS
+## Local Setup
 
-### Backend
-
-- Node.js
-- Express.js
-- MongoDB with Mongoose
-- JSON Web Tokens
-- bcryptjs
-- Nodemailer
-- CORS
-
-## Project Structure
-
-```text
-Food Delivery app/
-|-- frontend/
-|   |-- public/
-|   `-- src/
-|       |-- components/
-|       |-- pages/
-|       |-- services/
-|       |-- App.jsx
-|       `-- main.jsx
-|-- backend/
-|   |-- config/
-|   |-- controllers/
-|   |-- middleware/
-|   |-- models/
-|   |-- routes/
-|   |-- utils/
-|   `-- server.js
-`-- README.md
-```
-
-## Prerequisites
-
-- Node.js 18 or newer
-- npm
-- A MongoDB Atlas cluster or a local MongoDB instance
-- An email account that can be used with Nodemailer
-
-## Installation
-
-### 1. Clone the repository
-
-```bash
-git clone <your-repository-url>
-cd "Food Delivery app"
-```
-
-### 2. Install frontend dependencies
-
-```bash
-cd frontend
-npm install
-```
-
-### 3. Install backend dependencies
-
-```bash
-cd ../backend
-npm install
-```
-
-## Environment Variables
-
-Create a `.env` file inside the `backend` directory:
-
-```env
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/pizzahub
-JWT_SECRET=your_secure_jwt_secret
-EMAIL_USER=your_email@example.com
-EMAIL_PASS=your_email_app_password
-```
-
-If a frontend `.env` file is used, place it inside the `frontend` directory:
-
-```env
-VITE_API_URL=http://localhost:5000/api
-```
-
-`VITE_API_URL` is optional locally because the frontend defaults to `http://localhost:5000/api`.
-
-> Never commit real database credentials, JWT secrets, or email passwords to Git.
-
-## Running the Application
-
-Start the backend from the `backend` directory:
-
+### 1. Backend Setup
 ```bash
 cd backend
+npm install
+```
+Copy `backend/.env.example` to `backend/.env` and fill in your credentials (`MONGO_URI`, `JWT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `CLIENT_URL`).
+
+Seed sample pizzas, ingredients, and the first admin account:
+```bash
+node seedPizzas.js
+node seedIngredients.js
+
+# Provision local developer admin account (or set ADMIN_EMAIL / ADMIN_PASSWORD in backend/.env)
+node seedAdmin.js
+```
+
+### Developer Admin Login (Local Development)
+After running `node seedAdmin.js` with the recommended local dev credentials below (in PowerShell):
+```powershell
+$env:ADMIN_NAME="PizzaHub Admin"
+$env:ADMIN_EMAIL="admin@pizzahub.com"
+$env:ADMIN_PASSWORD="Admin@1234"
+node seedAdmin.js
+```
+- **Admin Portal URL:** `http://localhost:5173/admin/login`
+- **Dev Admin Email:** `admin@pizzahub.com`
+- **Dev Admin Password:** `Admin@1234`
+
+> Change these credentials before deploying to production.
+
+Start the backend server:
+```bash
 node server.js
 ```
 
-The API will run at `http://localhost:5000`.
-
-In another terminal, start the frontend from the `frontend` directory:
-
+### 2. Frontend Setup
 ```bash
 cd frontend
+npm install
+```
+Copy `frontend/.env.example` to `frontend/.env` (defaults to `http://localhost:5000/api`).
+
+Start the development server:
+```bash
 npm run dev
 ```
 
-Open `http://localhost:5173` in a browser.
+---
 
-## Available Scripts
+## API Endpoints
 
-### Frontend
+### Authentication (`/api/auth`)
+- `POST /api/auth/register` — Register customer & send verification email
+- `POST /api/auth/login` — Login and receive JWT
+- `GET /api/auth/verify-email/:token` — Verify email address
+- `GET /api/auth/me` — Get authenticated user profile *(Protected)*
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Create a production build |
-| `npm run preview` | Preview the production build |
-| `npm run lint` | Run ESLint |
+### Pizzas & Ingredients
+- `GET /api/pizzas` — List available pizzas (`?search=&category=`)
+- `GET /api/pizzas/:id` — Get single available pizza
+- `GET /api/ingredients` — List in-stock ingredients grouped by category
 
-### Backend
+### Orders (`/api/orders`) *(Protected)*
+- `POST /api/orders` — Create order with server-calculated prices
+- `GET /api/orders/my-orders` — Get logged-in customer's orders
+- `GET /api/orders/:id` — Get single order owned by customer
 
-| Command | Description |
-| --- | --- |
-| `node server.js` | Start the Express/MongoDB server |
+### Admin (`/api/admin`) *(Protected + Admin Role Required)*
+- `GET /api/admin/dashboard` — Store statistics, low-stock alerts, recent orders
+- `GET /api/admin/pizzas` — List all pizzas
+- `POST /api/admin/pizzas` — Create pizza
+- `PUT /api/admin/pizzas/:id` — Update pizza / availability
+- `DELETE /api/admin/pizzas/:id` — Delete pizza
+- `GET /api/admin/ingredients` — List all ingredients
+- `POST /api/admin/ingredients` — Create ingredient
+- `PUT /api/admin/ingredients/:id` — Update ingredient stock/price/threshold
+- `DELETE /api/admin/ingredients/:id` — Delete unreferenced ingredient
+- `GET /api/admin/orders` — List/search/filter all orders
+- `GET /api/admin/orders/:id` — Get order details
+- `PUT /api/admin/orders/:id/status` — Update order status (validated transitions)
+- `GET /api/admin/customers` — List/search customers with order counts
+- `GET /api/admin/customers/:id` — View customer profile & order history
 
-## API Routes
+---
 
-### Authentication
-
-| Method | Endpoint | Description |
-| --- | --- | --- |
-| `POST` | `/api/auth/register` | Register a user |
-| `POST` | `/api/auth/login` | Login and receive a JWT |
-| `GET` | `/api/auth/verify-email/:token` | Verify a user's email |
-
-### Pizzas
-
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/pizzas` | Public | List available pizzas |
-| `GET` | `/api/pizzas/:id` | Public | Get one available pizza |
-| `POST` | `/api/pizzas` | Admin | Create a pizza |
-| `PUT` | `/api/pizzas/:id` | Admin | Update a pizza |
-| `DELETE` | `/api/pizzas/:id` | Admin | Delete a pizza |
-
-The pizza list supports optional `search` and `category` query parameters:
-
-```text
-GET /api/pizzas?search=margherita
-GET /api/pizzas?category=veg
-GET /api/pizzas?search=cheese&category=veg
-```
-
-Admin routes require an `Authorization: Bearer <token>` header. The authenticated user must have an admin role.
-
-## Application Routes
-
-| Route | Description |
-| --- | --- |
-| `/` | Landing page |
-| `/login` | User login |
-| `/register` | User registration |
-| `/verify-email/:token` | Email verification |
-| `/dashboard` | JWT-protected customer dashboard |
-
-## Email Verification
-
-Registration creates a verification token that expires after 15 minutes. The backend sends a verification link in email and stores the token in MongoDB. A user must verify the email address before login is allowed.
-
-## Production Notes
-
-Before deploying:
-
-- Replace local CORS and verification URL values with production URLs.
-- Use HTTPS and a secure, randomly generated JWT secret.
-- Store environment variables through the hosting provider.
-- Configure a MongoDB Atlas IP allowlist or network access rules.
-- Use a verified email provider and app-specific credentials.
-- Replace sample testimonial content with genuine customer feedback.
-
-## License
-
-This project is currently without a declared license.
+## Deployment Preparation
+1. **Backend (Render / Railway / Fly.io):**
+   - Root directory: `backend`
+   - Start command: `node server.js`
+   - Environment variables: `PORT`, `MONGO_URI`, `JWT_SECRET`, `EMAIL_USER`, `EMAIL_PASS`, `CLIENT_URL` (set to your deployed frontend URL).
+2. **Frontend (Vercel / Netlify):**
+   - Root directory: `frontend`
+   - Build command: `npm run build`
+   - Output directory: `dist`
+   - Environment variable: `VITE_API_URL` (set to your deployed backend URL + `/api`).
+   - Add SPA fallback rewrite (`/* -> /index.html`) so React Router routes like `/menu` and `/admin/dashboard` work on direct reload.

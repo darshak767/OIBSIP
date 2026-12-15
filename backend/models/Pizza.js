@@ -33,4 +33,6 @@ const pizzaSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+pizzaSchema.index({ isAvailable: 1, category: 1 });
+
 module.exports = mongoose.model("Pizza", pizzaSchema);
