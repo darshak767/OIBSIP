@@ -25,7 +25,11 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(cors({
-  origin: process.env.CLIENT_URL || "http://localhost:5173"
+  origin: [
+    "https://oibsip-frontend-snowy.vercel.app/",
+    process.env.CLIENT_URL
+  ].filter(Boolean),
+  credentials: true
 }));
 
 // Parse JSON request bodies so route handlers can read values from req.body.
