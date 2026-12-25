@@ -37,24 +37,31 @@ const registerUser = async (req, res) => {
 
     const existingUser = await User.findOne({ email });
 
-    if (existingUser) {
+    if (existingUser?.isEmailVerified) {
       return res.status(400).json({
         message: "Email already registered",
       });
     }
 
-    const hashedPassword = await hash(password, 10);
-
     const verificationToken = crypto.randomBytes(32).toString("hex");
+    const verificationTokenExpires = Date.now() + 15 * 60 * 1000;
+    let user = existingUser;
 
-    const user = await User.create({
-      name,
-      email,
-      password: hashedPassword,
-      role: "customer",
-      verificationToken,
-      verificationTokenExpires: Date.now() + 15 * 60 * 1000,
-    });
+    if (user) {
+      user.verificationToken = verificationToken;
+      user.verificationTokenExpires = verificationTokenExpires;
+      await user.save();
+    } else {
+      const hashedPassword = await hash(password, 10);
+      user = await User.create({
+        name,
+        email,
+        password: hashedPassword,
+        role: "customer",
+        verificationToken,
+        verificationTokenExpires,
+      });
+    }
 
     const clientUrl = process.env.CLIENT_URL || "http://localhost:5173";
     const verificationLink = `${clientUrl}/verify-email/${verificationToken}`;
@@ -75,8 +82,9 @@ const registerUser = async (req, res) => {
         "Registration successful. Please check your email to verify your account.",
     });
   } catch (error) {
+    console.error("Register user error:", error);
     res.status(500).json({
-      message: error.message,
+      message: "Unable to complete registration. Please try again.",
     });
   }
 };
@@ -126,9 +134,8 @@ const loginUser = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    console.error("Login user error:", error);
+    res.status(500).json({ message: "Unable to log in. Please try again." });
   }
 };
 
@@ -155,7 +162,10 @@ const verifyEmail = async (req, res) => {
       message: "Email verified successfully. You can now log in.",
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.error("Verify email error:", error);
+    res.status(500).json({
+      message: "Unable to verify email. Please try again.",
+    });
   }
 };
 

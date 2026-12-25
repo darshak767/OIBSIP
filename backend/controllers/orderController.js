@@ -4,7 +4,12 @@ const Order = require("../models/Order");
 const Pizza = require("../models/Pizza");
 const Ingredient = require("../models/Ingredient");
 
+const createOrderRequestError = (message) =>
+  Object.assign(new Error(message), { statusCode: 400 });
+
 const createOrder = async (req, res) => {
+  let session;
+
   try {
     const { items, deliveryAddress } = req.body;
 
@@ -12,65 +17,75 @@ const createOrder = async (req, res) => {
       return res.status(400).json({ message: "Your cart is empty." });
     }
 
-    if (!deliveryAddress || deliveryAddress.trim().length < 10) {
+    if (
+      typeof deliveryAddress !== "string" ||
+      deliveryAddress.trim().length < 10
+    ) {
       return res.status(400).json({
         message: "Please enter a complete delivery address (at least 10 characters).",
       });
     }
 
-    const orderItems = [];
-    let totalAmount = 0;
+    session = await mongoose.startSession();
+    let order;
 
-    for (const item of items) {
-      const quantity = Number(item.quantity);
+    await session.withTransaction(async () => {
+      const orderItems = [];
+      const ingredientRequirements = new Map();
+      let totalAmount = 0;
 
-      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
-        return res.status(400).json({ message: "Invalid item quantity." });
-      }
-
-      // Regular pizza
-      if (item.pizzaId) {
-        if (!mongoose.isValidObjectId(item.pizzaId)) {
-          return res.status(400).json({ message: "Invalid pizza ID." });
+      for (const item of items) {
+        if (!item || typeof item !== "object") {
+          throw createOrderRequestError("Invalid cart item.");
         }
 
-        const pizza = await Pizza.findOne({
-          _id: item.pizzaId,
-          isAvailable: true,
-        });
+        const quantity = Number(item.quantity);
 
-        if (!pizza) {
-          return res.status(400).json({
-            message: "A selected pizza is unavailable.",
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+          throw createOrderRequestError("Invalid item quantity.");
+        }
+
+        // Regular pizzas are availability-managed; only custom ingredients have stock counts.
+        if (item.pizzaId) {
+          if (!mongoose.isValidObjectId(item.pizzaId)) {
+            throw createOrderRequestError("Invalid pizza ID.");
+          }
+
+          const pizza = await Pizza.findOne({
+            _id: item.pizzaId,
+            isAvailable: true,
+          }).session(session);
+
+          if (!pizza) {
+            throw createOrderRequestError("A selected pizza is unavailable.");
+          }
+
+          const unitPrice = pizza.price;
+
+          orderItems.push({
+            pizza: pizza._id,
+            quantity,
+            unitPrice,
           });
+
+          totalAmount += unitPrice * quantity;
+          continue;
         }
 
-        const unitPrice = pizza.price;
+        if (!item.customPizza) {
+          throw createOrderRequestError("Invalid cart item.");
+        }
 
-        orderItems.push({
-          pizza: pizza._id,
-          quantity,
-          unitPrice,
-        });
-
-        totalAmount += unitPrice * quantity;
-        continue;
-      }
-
-      // Custom pizza
-      if (item.customPizza) {
         const { base, sauce, cheese, vegetables = [] } = item.customPizza;
 
         if (!base || !sauce || !cheese || !Array.isArray(vegetables)) {
-          return res.status(400).json({
-            message: "Custom pizza must include a base, sauce and cheese.",
-          });
+          throw createOrderRequestError(
+            "Custom pizza must include a base, sauce and cheese."
+          );
         }
 
         if (vegetables.length > 10) {
-          return res.status(400).json({
-            message: "Too many vegetable selections.",
-          });
+          throw createOrderRequestError("Too many vegetable selections.");
         }
 
         const ingredientIds = [base, sauce, cheese, ...vegetables];
@@ -79,20 +94,18 @@ const createOrder = async (req, res) => {
           !ingredientIds.every((id) => mongoose.isValidObjectId(id)) ||
           new Set(ingredientIds).size !== ingredientIds.length
         ) {
-          return res.status(400).json({
-            message: "Invalid or duplicate ingredient selection.",
-          });
+          throw createOrderRequestError(
+            "Invalid or duplicate ingredient selection."
+          );
         }
 
         const ingredients = await Ingredient.find({
           _id: { $in: ingredientIds },
           stockQuantity: { $gt: 0 },
-        });
+        }).session(session);
 
         if (ingredients.length !== ingredientIds.length) {
-          return res.status(400).json({
-            message: "A selected ingredient is unavailable.",
-          });
+          throw createOrderRequestError("A selected ingredient is unavailable.");
         }
 
         const ingredientMap = new Map(
@@ -117,9 +130,9 @@ const createOrder = async (req, res) => {
             ingredient.category !== "vegetable"
           )
         ) {
-          return res.status(400).json({
-            message: "Invalid custom pizza ingredient categories.",
-          });
+          throw createOrderRequestError(
+            "Invalid custom pizza ingredient categories."
+          );
         }
 
         const unitPrice = ingredients.reduce(
@@ -140,20 +153,49 @@ const createOrder = async (req, res) => {
           unitPrice,
         });
 
+        for (const ingredient of ingredients) {
+          const ingredientId = ingredient._id.toString();
+          ingredientRequirements.set(
+            ingredientId,
+            (ingredientRequirements.get(ingredientId) || 0) + quantity
+          );
+        }
+
         totalAmount += unitPrice * quantity;
-        continue;
       }
 
-      return res.status(400).json({ message: "Invalid cart item." });
-    }
+      for (const [ingredientId, quantity] of ingredientRequirements) {
+        const result = await Ingredient.updateOne(
+          {
+            _id: ingredientId,
+            stockQuantity: { $gte: quantity },
+          },
+          { $inc: { stockQuantity: -quantity } },
+          { session }
+        );
 
-    const order = await Order.create({
-      user: req.user._id,
-      items: orderItems,
-      totalAmount,
-      deliveryAddress: deliveryAddress.trim(),
-      paymentStatus: "pending",
-      orderStatus: "placed",
+        if (result.matchedCount !== 1) {
+          throw createOrderRequestError(
+            "A selected ingredient is unavailable."
+          );
+        }
+      }
+
+      const [createdOrder] = await Order.create(
+        [
+          {
+            user: req.user._id,
+            items: orderItems,
+            totalAmount,
+            deliveryAddress: deliveryAddress.trim(),
+            paymentStatus: "pending",
+            orderStatus: "placed",
+          },
+        ],
+        { session }
+      );
+
+      order = createdOrder;
     });
 
     res.status(201).json({
@@ -161,8 +203,16 @@ const createOrder = async (req, res) => {
       order,
     });
   } catch (error) {
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({ message: error.message });
+    }
+
     console.error("Create order error:", error);
     res.status(500).json({ message: "Failed to create order." });
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 

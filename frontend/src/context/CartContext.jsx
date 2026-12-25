@@ -55,7 +55,7 @@ export function CartProvider({ children }) {
 
   // Change item quantity.
   const updateQuantity = (id, quantity) => {
-    if (quantity < 1) return;
+    if (quantity < 1 || quantity > 20) return;
 
     setCartItems((previous) =>
       previous.map((item) =>

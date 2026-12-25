@@ -179,6 +179,8 @@ const getAdminOrderById = async (req, res) => {
 
 // PUT /api/admin/orders/:id/status
 const updateOrderStatus = async (req, res) => {
+  let session;
+
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: "Invalid order ID." });
@@ -189,36 +191,95 @@ const updateOrderStatus = async (req, res) => {
       return res.status(400).json({ message: "Invalid order status." });
     }
 
-    const order = await Order.findById(req.params.id);
-    if (!order) {
-      return res.status(404).json({ message: "Order not found." });
+    session = await mongoose.startSession();
+    let outcome;
+
+    await session.withTransaction(async () => {
+      outcome = null;
+      const order = await Order.findById(req.params.id).session(session);
+
+      if (!order) {
+        outcome = { status: 404, message: "Order not found." };
+        return;
+      }
+
+      if (order.orderStatus === orderStatus) {
+        outcome = {
+          status: 400,
+          message: `Order is already marked as ${orderStatus}.`,
+        };
+        return;
+      }
+
+      const allowedNext = ALLOWED_STATUS_TRANSITIONS[order.orderStatus] || [];
+      if (!allowedNext.includes(orderStatus)) {
+        outcome = {
+          status: 400,
+          message: `Cannot transition order from "${order.orderStatus}" to "${orderStatus}".`,
+        };
+        return;
+      }
+
+      if (orderStatus === "cancelled") {
+        const ingredientRequirements = new Map();
+
+        for (const item of order.items) {
+          if (!item.customPizza) continue;
+
+          const ingredientIds = [
+            item.customPizza.base,
+            item.customPizza.sauce,
+            item.customPizza.cheese,
+            ...item.customPizza.vegetables,
+          ];
+
+          for (const ingredientId of ingredientIds) {
+            const id = ingredientId.toString();
+            ingredientRequirements.set(
+              id,
+              (ingredientRequirements.get(id) || 0) + item.quantity
+            );
+          }
+        }
+
+        for (const [ingredientId, quantity] of ingredientRequirements) {
+          const result = await Ingredient.updateOne(
+            { _id: ingredientId },
+            { $inc: { stockQuantity: quantity } },
+            { session }
+          );
+
+          if (result.matchedCount !== 1) {
+            throw new Error(
+              `Missing ingredient while cancelling order ${order._id}.`
+            );
+          }
+        }
+      }
+
+      order.orderStatus = orderStatus;
+      await order.save({ session });
+    });
+
+    if (outcome) {
+      return res.status(outcome.status).json({ message: outcome.message });
     }
 
-    if (order.orderStatus === orderStatus) {
-      return res.status(400).json({
-        message: `Order is already marked as ${orderStatus}.`,
-      });
-    }
+    const updatedOrder = await populateAdminOrder(
+      Order.findById(req.params.id)
+    );
 
-    const allowedNext = ALLOWED_STATUS_TRANSITIONS[order.orderStatus] || [];
-    if (!allowedNext.includes(orderStatus)) {
-      return res.status(400).json({
-        message: `Cannot transition order from "${order.orderStatus}" to "${orderStatus}".`,
-      });
-    }
-
-    order.orderStatus = orderStatus;
-    await order.save();
-
-    const updatedOrder = await populateAdminOrder(Order.findById(order._id));
-
-    res.status(200).json({
+    return res.status(200).json({
       message: "Order status updated successfully.",
       order: updatedOrder,
     });
   } catch (error) {
     console.error("Admin updateOrderStatus error:", error);
     res.status(500).json({ message: "Failed to update order status." });
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 };
 

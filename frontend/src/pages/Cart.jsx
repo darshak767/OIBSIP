@@ -52,6 +52,8 @@ export default function Cart() {
 
                   <div className="cart-quantity">
                     <button
+                      type="button"
+                      aria-label={`Decrease ${item.name} quantity`}
                       onClick={() =>
                         updateQuantity(item.id, item.quantity - 1)
                       }
@@ -63,9 +65,12 @@ export default function Cart() {
                     <span>{item.quantity}</span>
 
                     <button
+                      type="button"
+                      aria-label={`Increase ${item.name} quantity`}
                       onClick={() =>
                         updateQuantity(item.id, item.quantity + 1)
                       }
+                      disabled={item.quantity >= 20}
                     >
                       +
                     </button>
