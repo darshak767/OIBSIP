@@ -24,11 +24,20 @@ const app = express();
 // Use the configured port, or port 5000 when no PORT is set in the environment.
 const PORT = process.env.PORT || 5000;
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://oibsip-frontend-snowy.vercel.app",
+  process.env.CLIENT_URL
+].filter(Boolean).map(origin => origin.replace(/\/$/, ""));
+
 app.use(cors({
-  origin: [
-    "https://oibsip-frontend-snowy.vercel.app/",
-    process.env.CLIENT_URL
-  ].filter(Boolean),
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
   credentials: true
 }));
 
